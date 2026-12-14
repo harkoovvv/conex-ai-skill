@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reel Review</title>
-<meta name="claude:search" content="A video review page for a rendered reel. Play the video, drag on the timeline to pick a time range, and leave revision notes tied to that range. When finished, send the notes or approve the cut with no revisions. Dark screening-room layout similar to a frame-by-frame review tool.">
+<meta name="claude:search" content="A video review page for rendered reels. Pick the project and the version at the top, play the video, drag on the timeline to pick a time range, and leave revision notes tied to that range. When finished, send the notes or approve the cut with no revisions. Dark screening-room layout similar to a frame-by-frame review tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -181,6 +181,21 @@ textarea::placeholder{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){
   .play,.ghost,.text,.note .x,.note .num,.primary,.approve,.add,.compose{transition:color .15s,border-color .15s,background .15s,box-shadow .15s,opacity .15s,filter .15s}
 }
+.picks{display:flex;flex-direction:column;gap:7px;margin-top:10px;min-width:0}
+.pickrow{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px}
+.pickrow>span{font:400 13px var(--body);color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);color:var(--muted);font:600 13px var(--body);padding:7px 14px;border-radius:999px;white-space:nowrap}
+.chips button:hover{color:var(--text);background:var(--raised)}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chips i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.chips i[data-s="approved"]{background:var(--ok)}
+.chips button[aria-pressed="true"] i{background:var(--accent-ink)}
+.vnote{margin:0 0 0 69px;font:400 13px/1.4 var(--body);color:var(--muted)}
+.vnote button{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.brand{min-width:0;max-width:100%}
+@media (max-width:640px){.app>*,.tools{min-width:0;max-width:100%}.size{flex-wrap:wrap}.transport{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px}.tc{flex-wrap:wrap;gap:0 8px}.keys{gap:4px}.marks-ctl{gap:12px}.text{letter-spacing:.02em;text-transform:none}.chips button{padding:10px 15px}.vnote{margin-left:3px}.pickrow{grid-template-columns:minmax(0,1fr);gap:2px}}
 </style>
 </head>
 <body>
@@ -189,6 +204,11 @@ textarea::placeholder{color:var(--muted)}
     <div class="brand">
       <span class="eyebrow">Review <span id="ver">v1</span></span>
       <h1 id="title">Reel</h1>
+      <div class="picks" id="picks" hidden>
+        <div class="pickrow" id="prow"><span id="plab">Project</span><div id="cpick" class="chips" role="group" aria-labelledby="plab"></div></div>
+        <div class="pickrow"><span id="vlab">Version</span><div id="vpick" class="chips" role="group" aria-labelledby="vlab"></div></div>
+        <p class="vnote" id="vnote"></p>
+      </div>
     </div>
     <div class="tools">
       <div class="size" role="group" aria-label="Video size">
@@ -274,6 +294,9 @@ textarea::placeholder{color:var(--muted)}
   var notes = [];          // all notes, every version
   var state = "open";      // open | submitted | approved
   var sel = null;          // {a,b} seconds, or null
+  var versions = [];       // [{c:project, v:unique id, video, label, fps, files}], newest first per project
+  var reviews = {};        // version id -> open | submitted | approved
+  var drafts = {}, loadNo = 0, blobUrl = null;
   var db = null, stopAt = null, lsKey = "reel-review";
 
   function fmt(s){
@@ -298,10 +321,11 @@ textarea::placeholder{color:var(--muted)}
       list.appendChild(e);
     }
     cur.forEach(function(n,i){ list.appendChild(noteEl(n, false, locked, i+1)); });
-    var old = notes.filter(function(n){ return n.v !== meta.version; });
+    // Only this project's other versions: pages can hold several projects. Notes whose version was removed still show.
+    var old = notes.filter(function(n){ var e = entry(n.v); return n.v !== meta.version && (e ? e.c === meta.project : projects().length < 2); });
     if(old.length){
-      var h = document.createElement("div"); h.className = "sub"; h.textContent = "Earlier versions"; list.appendChild(h);
-      old.sort(function(a,b){ return a.v < b.v ? 1 : a.v > b.v ? -1 : a.tin - b.tin; })
+      var h = document.createElement("div"); h.className = "sub"; h.textContent = "Other versions"; list.appendChild(h);
+      old.sort(function(a,b){ return b.v.localeCompare(a.v, undefined, {numeric:true}) || a.tin - b.tin; })
          .forEach(function(n){ list.appendChild(noteEl(n, true, true, 0)); });
     }
     var marks = $("marks"); marks.textContent = "";
@@ -315,7 +339,7 @@ textarea::placeholder{color:var(--muted)}
   }
   function noteEl(n, old, locked, i){
     var el = document.createElement("div"); el.className = "note" + (old ? " old" : "");
-    var num = document.createElement("span"); num.className = "num"; num.textContent = old ? n.v : String(i).padStart(2,"0"); el.appendChild(num);
+    var num = document.createElement("span"); num.className = "num"; num.textContent = old ? shortV(n.v) : String(i).padStart(2,"0"); el.appendChild(num);
     var b = document.createElement("div"); b.className = "nb";
     var t = document.createElement("span"); t.className = "t"; t.textContent = span(n); b.appendChild(t);
     var p = document.createElement("p"); p.textContent = n.text; b.appendChild(p);
@@ -341,11 +365,12 @@ textarea::placeholder{color:var(--muted)}
     pill.textContent = state === "approved" ? "Approved" : state === "submitted" ? "Revisions sent" : "In review";
     $("compose").hidden = locked; $("actions").hidden = locked; $("reopen").hidden = !locked;
     msg.className = "msg";
-    if(state === "approved"){ msg.hidden = false; msg.textContent = pinged ? "Approved with no revisions. Claude has been told in the chat." : "Approved with no revisions. Go back to the Claude chat and say “done” to get the final files."; }
-    else if(state === "submitted"){ msg.hidden = false; msg.textContent = pinged ? "Revisions sent. Claude has been told in the chat." : "Revisions sent. Go back to the Claude chat and say “done” so the changes get made."; }
+    var tell = pinged === true ? " Claude has been told in the chat." : pinged === "sending" ? " Telling Claude…" : null;
+    if(state === "approved"){ msg.hidden = false; msg.textContent = "Approved with no revisions." + (tell || " Go back to the Claude chat and say “done” to get the final files."); }
+    else if(state === "submitted"){ msg.hidden = false; msg.textContent = "Revisions sent." + (tell || " Go back to the Claude chat and say “done” so the changes get made."); }
     else if(!db && dbTried){ msg.hidden = false; msg.className = "msg warn"; msg.textContent = "Notes are only saved in this browser right now. Use “Copy notes as text” and paste them into the chat."; }
     else msg.hidden = true;
-    renderNotes();
+    renderNotes(); renderPicks();
   }
   function renderSel(){
     var r = $("range");
@@ -365,7 +390,8 @@ textarea::placeholder{color:var(--muted)}
   function saveLocal(){ try{ localStorage.setItem(lsKey, JSON.stringify({ notes:notes, states:localStates })); }catch(e){} }
   var localStates = {};
   function loadLocal(){
-    try{ var d = JSON.parse(localStorage.getItem(lsKey) || "null"); if(d){ notes = d.notes || []; localStates = d.states || {}; state = localStates[meta.version] || "open"; } }catch(e){}
+    var d = null; try{ d = JSON.parse(localStorage.getItem(lsKey) || "null"); }catch(e){}
+    notes = (d && d.notes) || []; localStates = (d && d.states) || {}; state = localStates[meta.version] || "open";
   }
   function addNote(n){
     if(db) db.doc("comments/" + n.id).set(n).catch(fail);
@@ -381,25 +407,25 @@ textarea::placeholder{color:var(--muted)}
     if(db) db.doc("reviews/" + meta.version).set(rec).catch(fail);
     else { state = s; localStates[meta.version] = s; saveLocal(); renderState(); }
   }
-  var pinged = false;
+  var pinged = false;      // false | "sending" | true
   function notify(s){
     pinged = false;
     if(s !== "submitted" && s !== "approved") return;
     if(!window.claude || !window.claude.use) return;
-    var el = $("submit");
+    var forV = meta.version, n = mine().length, name = (projects().length > 1 ? meta.project + " " : "") + forV;
+    var done = function(ok){ if(meta.version === forV){ pinged = ok; renderState(); } };
+    pinged = "sending";
     window.claude.use("comments").then(function(c){
-      if(!c) return;
+      if(!c) throw 0;
       return c.canSendToClaude().then(function(ok){
-        if(ok !== "available") return;
-        return c.anchorFor(el).then(function(anchor){
-          var n = mine().length;
-          var text = s === "approved"
-            ? "Review " + meta.version + ": approved, no revisions. Proceed to final delivery."
-            : "Review " + meta.version + ": revisions sent (" + n + " note" + (n === 1 ? "" : "s") + "). Read them from the review database and apply.";
-          return c.sendToClaude({anchor: anchor, text: text});
-        }).then(function(){ pinged = true; renderState(); });
+        if(ok !== "available") throw 0;
+        return c.anchorFor($("pill"));   // the pill is always visible; the Send button hides once sent
+      }).then(function(anchor){
+        return c.sendToClaude({anchor: anchor, text: s === "approved"
+          ? "Review " + name + ": approved, no revisions. Proceed to final delivery."
+          : "Review " + name + ": revisions sent (" + n + " note" + (n === 1 ? "" : "s") + "). Read them from the review database (version id " + forV + ") and apply."});
       });
-    }).catch(function(){});
+    }).then(function(){ done(true); }).catch(function(){ done(false); });
   }
   function fail(){ var m = $("msg"); m.hidden = false; m.className = "msg warn"; m.textContent = "That did not save. Check your connection and try again, or copy the notes as text."; }
 
@@ -414,9 +440,9 @@ textarea::placeholder{color:var(--muted)}
         notes = snap.docs.map(function(x){ return Object.assign({}, x.data()); }).filter(function(n){ return n && n.id; });
         renderNotes();
       }, function(){});
-      db.doc("reviews/" + meta.version).onSnapshot(function(snap){
-        var r = snap.exists ? snap.data() : null;
-        state = r && r.state ? r.state : "open"; renderState();
+      db.collection("reviews").onSnapshot(function(snap){
+        reviews = {}; snap.docs.forEach(function(x){ var d = x.data(); reviews[x.id] = d && d.state; });
+        state = reviews[meta.version] || "open"; renderState();
       }, function(){});
       renderState();
     }).catch(function(){ clearTimeout(timer); dbTried = true; renderState(); });
@@ -441,7 +467,7 @@ textarea::placeholder{color:var(--muted)}
   vid.addEventListener("seeked", renderTime);
   vid.addEventListener("loadedmetadata", function(){
     $("dur").textContent = fmt(dur()); track.setAttribute("aria-valuemax", dur().toFixed(2));
-    $("loading").hidden = true; track.style.setProperty("--n", Math.max(1, Math.round(dur()))); renderTime(); renderNotes();
+    $("loading").hidden = true; renderSel(); track.style.setProperty("--n", Math.max(1, Math.round(dur()))); renderTime(); renderNotes();
   });
   (function loop(){ if(!vid.paused) renderTime(); requestAnimationFrame(loop); })();
 
@@ -512,12 +538,12 @@ textarea::placeholder{color:var(--muted)}
   // Fit = the largest size that shows the whole video in the space available; recomputed whenever the window or panels change.
   function fitVideo(){
     var w = screenEl.clientWidth; if(!w) return;
-    var h = Math.max(320, window.innerHeight * (window.innerWidth <= 640 ? 0.62 : 1) - (window.innerWidth <= 640 ? 0 : 230));
+    var h = Math.max(320, window.innerHeight * (window.innerWidth <= 640 ? 0.62 : 1) - (window.innerWidth <= 640 ? 0 : 200 + document.querySelector("header").offsetHeight));
     var ar = (vid.videoWidth && vid.videoHeight) ? vid.videoWidth / vid.videoHeight : 9 / 16;
     var fw = Math.min(w, h * ar), k = curSize / 100;
     vid.style.width = Math.round(fw * k) + "px"; vid.style.height = Math.round(fw * k / ar) + "px";
   }
-  if(window.ResizeObserver) new ResizeObserver(fitVideo).observe(screenEl);
+  if(window.ResizeObserver){ var sizeObs = new ResizeObserver(fitVideo); sizeObs.observe(screenEl); sizeObs.observe(document.querySelector("header")); }
   window.addEventListener("resize", fitVideo);
   vid.addEventListener("loadedmetadata", fitVideo);
   document.addEventListener("fullscreenchange", function(){ setTimeout(fitVideo, 50); });
@@ -584,15 +610,70 @@ textarea::placeholder{color:var(--muted)}
   }
 
   /* ---------- boot ---------- */
-  function boot(){
-    $("title").textContent = meta.project; $("ver").textContent = meta.version;
-    lsKey = "reel-review:" + meta.project;
-    loadLocal(); renderState(); renderSel(); connect(); renderFiles();
-    // Load the whole file as a blob so seeking is instant and exact.
-    fetch(meta.video || "review.mp4").then(function(r){ if(!r.ok) throw 0; return r.blob(); })
-      .then(function(b){ vid.src = URL.createObjectURL(b); })
-      .catch(function(){ vid.src = meta.video || "review.mp4"; $("loading").textContent = "The video did not load. Reload the page."; });
+  /* ---------- project + version pickers ---------- */
+  function entry(v){ return versions.filter(function(x){ return x.v === v; })[0]; }
+  function projects(){ var out = []; versions.forEach(function(x){ if(out.indexOf(x.c) < 0) out.push(x.c); }); return out; }
+  function ofProject(c){ return versions.filter(function(x){ return x.c === c; }); }
+  // Ids are unique on the page ("c2-v3"); people only need "v3".
+  function shortV(v){ var m = /^.+-([A-Za-z]+\d+)$/.exec(v); return m ? m[1] : v; }
+  function stateOf(v){ return db ? reviews[v] : localStates[v]; }
+  function chip(box, label, st, on, go){
+    var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(on)); b.textContent = label;
+    if(st === "approved" || st === "submitted"){ var i = document.createElement("i"); i.dataset.s = st; b.appendChild(i);
+      b.title = st === "approved" ? "Approved" : "Revisions sent"; b.setAttribute("aria-label", label + ", " + b.title.toLowerCase()); }
+    b.addEventListener("click", function(){ if(!on) go(); }); box.appendChild(b);
   }
+  var pickKey = "";
+  function renderPicks(){
+    var ps = projects(), vs = ofProject(meta.project), cp = $("cpick"), vp = $("vpick");
+    var key = JSON.stringify([meta.version, versions.map(function(x){ return stateOf(x.v) || ""; })]);
+    if(key === pickKey) return; pickKey = key;
+    $("picks").hidden = versions.length < 2; $("prow").hidden = ps.length < 2;
+    var act = document.activeElement, back = cp.contains(act) ? cp : vp.contains(act) ? vp : null;
+    var left = [cp.scrollLeft, vp.scrollLeft]; cp.textContent = ""; vp.textContent = "";
+    ps.forEach(function(c){ var newest = ofProject(c)[0]; chip(cp, c, stateOf(newest.v), c === meta.project, function(){ go(newest.v); }); });
+    vs.forEach(function(x){ chip(vp, shortV(x.v), stateOf(x.v), x.v === meta.version, function(){ go(x.v); }); });
+    cp.scrollLeft = left[0]; vp.scrollLeft = left[1];
+    [cp, vp].forEach(function(box){ var on = box.querySelector('[aria-pressed="true"]'); if(!on) return;
+      var o = on.getBoundingClientRect(), w = box.getBoundingClientRect();
+      if(o.left < w.left) box.scrollLeft -= w.left - o.left + 8; else if(o.right > w.right) box.scrollLeft += o.right - w.right + 8; 
+      if(box === back) on.focus({preventScroll:true}); });
+    var cur = entry(meta.version), note = $("vnote"), isNew = vs.length && vs[0].v === meta.version;
+    note.textContent = (isNew ? "Latest version" : "Older version") + (cur && cur.label ? ": " + cur.label : "") + (isNew ? "" : ". ");
+    if(!isNew && vs.length){ var b = document.createElement("button"); b.type = "button"; b.textContent = "Go to the latest"; b.addEventListener("click", function(){ go(vs[0].v); }); note.appendChild(b); }
+  }
+  function use(x){ meta.version = x.v; meta.video = x.video; meta.project = x.c; meta.fps = x.fps || pageFps; meta.files = x.files || (x.c === pageProject ? pageFiles : []); }
+  function go(v, fromHash){
+    var x = entry(v); if(!x || v === meta.version) return;
+    drafts[meta.version] = { text:text.value, sel:sel };
+    use(x);
+    if(!fromHash){ try{ history.replaceState(null, "", "#" + v); }catch(e){} }
+    if(armed){ clearTimeout(armed); armed = null; ap.classList.remove("armed"); ap.textContent = "Approve, no revisions"; }
+    var d = drafts[v] || { text:"", sel:null };
+    text.value = d.text; $("add").disabled = !d.text.trim(); sel = d.sel; pinged = false;
+    show();
+  }
+  function fromHash(){ return location.hash.replace(/^#(v=)?/, ""); }
+  window.addEventListener("resize", function(){ pickKey = ""; renderPicks(); });
+  window.addEventListener("hashchange", function(){ go(fromHash(), true); });
+
+  /* ---------- boot ---------- */
+  var pageProject = "", pageFiles = [], pageFps = 30;
+  function show(){
+    $("title").textContent = meta.project; $("ver").textContent = shortV(meta.version);
+    if(db) state = reviews[meta.version] || "open";
+    else { lsKey = "reel-review:" + meta.project; loadLocal(); }
+    // Load the whole file as a blob so seeking is instant and exact. A slower, earlier pick must not win.
+    var my = ++loadNo, src = meta.video || "review.mp4", load = $("loading");
+    stopAt = null; drag = null; vid.pause(); vid.removeAttribute("src"); vid.load();
+    if(blobUrl){ URL.revokeObjectURL(blobUrl); blobUrl = null; }
+    load.textContent = "Loading video…"; load.hidden = false; $("dur").textContent = fmt(0);
+    renderState(); renderSel(); renderTime(); renderFiles();
+    fetch(src).then(function(r){ if(!r.ok) throw 0; return r.blob(); })
+      .then(function(b){ if(my !== loadNo) return; blobUrl = URL.createObjectURL(b); vid.src = blobUrl; })
+      .catch(function(){ if(my !== loadNo) return; vid.src = src; load.textContent = "The video did not load. Reload the page."; });
+  }
+  function boot(){ show(); connect(); }
   fetch("meta.json").then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; })
     .then(function(m){
       if(m && typeof m === "object"){
@@ -600,9 +681,18 @@ textarea::placeholder{color:var(--muted)}
         if(typeof m.version === "string" && /^[A-Za-z0-9_-]+$/.test(m.version)) meta.version = m.version;
         if(m.fps > 0) meta.fps = Math.round(m.fps);
         if(typeof m.video === "string" && /^[A-Za-z0-9._-]+$/.test(m.video)) meta.video = m.video;
-        if(Array.isArray(m.files)) meta.files = m.files.filter(function(f){ return f && typeof f.label === "string" && typeof f.path === "string"; })
-          .slice(0, 30).map(function(f){ return { label:f.label.slice(0, 80), path:f.path.slice(0, 400), kind:f.kind === "folder" ? "folder" : "file" }; });
+        var cleanFiles = function(a){ return a.filter(function(f){ return f && typeof f.label === "string" && typeof f.path === "string"; })
+          .slice(0, 30).map(function(f){ return { label:f.label.slice(0, 80), path:f.path.slice(0, 400), kind:f.kind === "folder" ? "folder" : "file" }; }); };
+        if(Array.isArray(m.files)) meta.files = cleanFiles(m.files);
+        if(Array.isArray(m.versions)) versions = m.versions.filter(function(x){
+          return x && /^[A-Za-z0-9_-]+$/.test(x.v || "") && /^[A-Za-z0-9._-]+$/.test(x.video || ""); })
+          .map(function(x){ return { c:typeof x.c === "string" && x.c ? x.c : meta.project, v:x.v, video:x.video,
+            label:typeof x.label === "string" ? x.label.slice(0, 160) : "", fps:x.fps > 0 ? Math.round(x.fps) : 0,
+              files:Array.isArray(x.files) ? cleanFiles(x.files) : null }; });
       }
+      pageProject = meta.project; pageFiles = meta.files || []; pageFps = meta.fps;
+      var first = entry(fromHash()) || entry(meta.version) || versions[0];
+      if(first) use(first);
       boot();
     });
 })();
