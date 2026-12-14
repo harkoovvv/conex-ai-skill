@@ -36,8 +36,14 @@ Each folder carries its own `LICENSE` file.
 | `remotion-choreography` | https://github.com/haidrrrry/claude-remotion-skill |
 | `animation-skills-pack` | https://github.com/artemnovitckii/claude-animation-skills |
 | `design-skillstack` | https://github.com/freshtechbro/claudedesignskills |
+| `video-editing-prompts` (5 guides in `references/`) | https://github.com/coreyhaines31/marketingskills |
 
 ## Not included: Figma's official skills
 
 `figma-use`, `figma-use-motion` and `figma-implement-motion` are not redistributed here.
 Install them from Figma's official plugin: https://github.com/figma/mcp-server-guide
+
+## Not included: OpenMontage
+
+The OpenMontage guides (AGPL-3.0, https://github.com/OpenMontageInc/OpenMontage) are not redistributed here.
+`modules/video-editing-prompts/scripts/get-openmontage.sh` downloads them to the user's own PC.

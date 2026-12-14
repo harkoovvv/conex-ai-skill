@@ -31,6 +31,7 @@ Reason: the project drive is exFAT with 128 KB clusters, so 29,000 small package
 | `text-to-lottie` | `skills/text-to-lottie/SKILL.md` | diffusionstudio/lottie | runnable copy at `~/.conex-ai/tools/text-to-lottie` |
 | `remotion-choreography` | `SKILL.md` | haidrrrry/claude-remotion-skill | none needed |
 | `animation-skills-pack` | `skills/<name>/SKILL.md` | artemnovitckii/claude-animation-skills | runnable copy at `~/.conex-ai/tools/animation-skills-pack`; local voice not installed |
+| `video-editing-prompts` | `SKILL.md` | coreyhaines31/marketingskills (5 guides, MIT); fetches OpenMontage guides (AGPL-3.0) | OpenMontage text guides at `~/.conex-ai/tools/openmontage-editing`, never inside the skill |
 | `design-skillstack` | `skills/<name>/SKILL.md` | freshtechbro/claudedesignskills | none needed |
 
 Updating a third-party module: clone the source again, redo the "Changes from upstream" listed in its

@@ -1,0 +1,5 @@
+references/: https://github.com/coreyhaines31/marketingskills (MIT, see LICENSE)
+Commit: 64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1, copied 2026-12-14
+Files: skills/video/references (edit-anatomy, ai-video-prompting), skills/ad-creative/references (hook-system, motion-video-ads, short-form-video-specs)
+Changes from upstream: none in references/. SKILL.md and scripts/ are ours.
+OpenMontage guides are NOT stored here (AGPL-3.0). scripts/get-openmontage.sh fetches them to ~/.conex-ai/tools/openmontage-editing.
