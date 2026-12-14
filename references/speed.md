@@ -41,8 +41,9 @@ Measured on this PC (16 threads) on 150 frames of a 1080x1920 overlay reel, 2026
 
 - A render costs no tokens while it runs; reading its output does. Always `--log=error`, and send
   normal output to `/dev/null` (PowerShell: `| Out-Null`).
-- Renders longer than about a minute run in the background. Do not poll, tail the log or print
-  progress; wait for the finish notice, then run one `ffprobe` line to confirm the file.
+- Every video render runs in the background, and the turn ends right after it starts (the user wants the Send
+  button, not Stop). Do not poll, tail the log or print progress; on the finish notice, confirm the file.
+  Chain render, contact sheet and review copy in that one background command.
 - Verify with the fewest images that settle the question: one contact sheet for a first pass, one
   still (`--scale=0.35`) for a single fix. Never look at frames of a part that did not change.
 - Send several independent commands in one step (bundle, stills, ffprobe) instead of one per turn.
@@ -72,6 +73,8 @@ Claude Code auto-compacts long chats (older turns become a summary). Make that l
 - Drafts use `--scale=0.5`. Finals are always full size, and never use `--scale` on a deliverable.
 - `--image-format=png` only for the alpha `.mov`. Opaque `.mp4`s keep the jpeg default (faster,
   same look).
+- If a render with a lot of footage dies in the compositor, run it again with `--concurrency=4 --timeout=120000`
+  (6 crashed, 4 passed on the same reel).
 - Wrap only hero elements in `CameraMotionBlur`. Each sample multiplies render time.
 - Use `OffthreadVideo` for footage, and `--muted` on picture-only renders.
 - Run long final renders in the background while you write the summary.
@@ -91,6 +94,7 @@ Claude Code auto-compacts long chats (older turns become a summary). Make that l
 - When you do re-encode, use `-c:v libx264 -preset veryfast -crf 18` for working files, and
   `medium` only for finals.
 - Contact sheets: copy to numbered names, then `tile=6x2` (this ffmpeg build has no glob).
+- This build reads a filter script with `-/filter_complex <file>`, and wants `-fps_mode passthrough` with `select`.
 
 ## Transcription
 

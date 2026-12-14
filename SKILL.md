@@ -50,7 +50,8 @@ with Homebrew: tools, Chrome, the project clone, packages, whisper and its model
    as the glue, numbers that count, one accent colour.
 6. **Lean and fast:** small reads (`grep`/`sed -n`), chained commands, one contact sheet, one final render,
    short replies. Find files from the user's path or `STATE.md` "Key files", one targeted search, then ask;
-   never browse folders. Renders run quiet (`--log=error`) and in the background with no polling.
+   never browse folders. Renders run quiet (`--log=error`) and **always in the background: start it, then end
+   the turn**, so the user keeps the Send button instead of Stop. Carry on when the finish notice arrives.
    Follow `references/speed.md`.
 
 7. **Save point (`STATE.md`).** Every project keeps `src/<project>/STATE.md` (from
@@ -71,7 +72,11 @@ with Homebrew: tools, Chrome, the project clone, packages, whisper and its model
    or final), send the 1080p file with `SendUserFile` (`display: "render"`, `status: "normal"`) so it
    plays in the side panel, where the user can scrub and adjust the view. The caption gives the version
    and what changed. Then write the full absolute path in the reply as a clickable link. The user prefers
-   this. Do it alongside the review page (rule 10), never instead of the real file.
+   this. Do it alongside the review page (rule 10), never instead of the real file. If the file is over 30 MB
+   (too big for phone and web), send the review page's 720p copy and say so; the path stays the 1080p file.
+
+12. **Nothing covers a face or a product**, and text keeps 130 px free on both sides. Placement can be creative
+   inside that. Details: `references/client-cut-reels.md`.
 
 ## Load on demand
 
@@ -85,6 +90,7 @@ with Homebrew: tools, Chrome, the project clone, packages, whisper and its model
 | Full step-by-step loop and repo rules | `references/workflow.md` |
 | Text-overlay house style and primitives | `references/overlay-style.md` |
 | Testimonial / VO / talking-head reels: word-highlight captions, key-word pops, cutting clean takes (no dead air), services showcase, b-roll picking, keeping two clients' footage apart, captions on the user's own edit | `references/testimonial-captions.md` |
+| The user sends their own cut (or says "start the designs, wait for my cut"): motion graphics on it, checking the cut, caption zones, b-roll without flashes, removing a repeated line | `references/client-cut-reels.md` |
 | Render and export commands, stems code | `references/delivery.md` |
 | Review page after a render: publish, read notes, revision loop | `references/review.md` (+ `scripts/review_page.sh`, `assets/review/index.html`) |
 | Sound effects: free natural sources + licences, layering and timing rules, per-beat recipes | `references/sound-design.md` |

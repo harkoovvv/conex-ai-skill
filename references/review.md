@@ -42,4 +42,7 @@ revisions were sent (gold) or it was approved (green).
 - Copy every note into the STATE.md feedback log (`<date> v1 [f120-210] <text> -> open`), fix them all,
   render the next version (`-v2`), publish it to the same page, mark the notes done in STATE.md.
 - `approved`: no revisions. Go straight to final delivery (`delivery.md`: ProRes 4444, stems, glow passes).
+- **"My revisions are not sending"**: the notes are almost always saved; only the page's message to the chat
+  failed. Read `comments` and `reviews` straight away and start on them, don't ask the user to retype.
+- If the user sent the notes as an artifact comment, reply to it and resolve it once the fix is published.
 - If the user pastes notes as text instead (the page's "Copy notes as text" fallback), treat them the same.

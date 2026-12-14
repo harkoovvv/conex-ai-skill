@@ -367,7 +367,7 @@ textarea::placeholder{color:var(--muted)}
     msg.className = "msg";
     var tell = pinged === true ? " Claude has been told in the chat." : pinged === "sending" ? " Telling Claude…" : null;
     if(state === "approved"){ msg.hidden = false; msg.textContent = "Approved with no revisions." + (tell || " Go back to the Claude chat and say “done” to get the final files."); }
-    else if(state === "submitted"){ msg.hidden = false; msg.textContent = "Revisions sent." + (tell || " Go back to the Claude chat and say “done” so the changes get made."); }
+    else if(state === "submitted"){ msg.hidden = false; msg.textContent = (tell ? "Revisions sent." + tell : "Your notes are saved, but this page could not message Claude. Go to the Claude chat and say “done” so the changes get made."); }
     else if(!db && dbTried){ msg.hidden = false; msg.className = "msg warn"; msg.textContent = "Notes are only saved in this browser right now. Use “Copy notes as text” and paste them into the chat."; }
     else msg.hidden = true;
     renderNotes(); renderPicks();
