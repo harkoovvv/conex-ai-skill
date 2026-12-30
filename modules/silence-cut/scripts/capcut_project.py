@@ -2,6 +2,11 @@
 """Turn one of our finished edits into a CapCut project the user can keep editing by hand.
 
   python capcut_project.py <spec.json> [--drafts-root DIR]
+  python capcut_project.py --add-to "<project name>" <file> [<file> ...]     # media bin only
+
+--add-to puts extra files (raw clips, alternate takes, music) in an existing project's media bin so
+the user can drag them in. The project must be closed in CapCut. A spec can do the same at build
+time with "bin": ["path", ...].
 
 The spec lists what goes on the timeline. Times are seconds, or frames when "fps" is given and the
 key ends in "_f". Paths are relative to the spec file.
@@ -35,10 +40,21 @@ import capcut  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser(description="Build an editable CapCut project from a clip list.")
-    ap.add_argument("spec")
+    ap.add_argument("spec", nargs="?")
+    ap.add_argument("files", nargs="*")
+    ap.add_argument("--add-to", metavar="PROJECT")
     ap.add_argument("--drafts-root")
     a = ap.parse_args()
     capcut.need("ffprobe", "Install ffmpeg.")
+    if a.add_to:
+        root = Path(a.drafts_root) if a.drafts_root else capcut.default_drafts_root()
+        files = ([a.spec] if a.spec else []) + a.files
+        added, skipped = capcut.add_to_bin(root / a.add_to, files)
+        print(json.dumps({"capcut_project": a.add_to, "added": len(added),
+                          "already_there": len(skipped)}, indent=1))
+        return
+    if not a.spec:
+        ap.error("give a spec file, or --add-to with files")
     spec_path = Path(a.spec).resolve()
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     fps = spec.get("fps", 30)
@@ -76,7 +92,10 @@ def main():
     audio_tracks = [free_track(tr) for tr in spec.get("audio", [])]
     dest, total = capcut.write_project(spec["name"], (spec["width"], spec["height"]), fps,
                                        video_tracks, audio_tracks, a.drafts_root)
-    print(json.dumps({"capcut_project": dest.name, "capcut_folder": str(dest),
+    binned = 0
+    if spec.get("bin"):
+        binned = len(capcut.add_to_bin(dest, [resolve({"file": b}) for b in spec["bin"]])[0])
+    print(json.dumps({"bin_files": binned, "capcut_project": dest.name, "capcut_folder": str(dest),
                       "duration_sec": round(total / 1e6, 2), "video_clips": len(main_track),
                       "audio_tracks": len(audio_tracks)}, indent=1))
 

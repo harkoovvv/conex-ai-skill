@@ -199,3 +199,56 @@ def write_project(name, canvas, fps, video_tracks, audio_tracks=(), root=None):
         shutil.rmtree(tmp, ignore_errors=True)
         raise
     return dest, total
+
+
+def add_to_bin(project, files):
+    """Add media files to an existing project's media bin (not the timeline).
+    The project must be closed in CapCut: an open project is rewritten when CapCut saves."""
+    project = Path(project)
+    meta_path = project / "draft_meta_info.json"
+    if not meta_path.is_file():
+        die(f"not a CapCut project folder: {project}")
+    if (project / ".locked").exists():
+        die(f"'{project.name}' is open in CapCut. Go back to CapCut's home screen first, then run again.")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    group = next((g for g in meta["draft_materials"] if g.get("type") == 0), None)
+    if group is None:
+        group = {"type": 0, "value": []}
+        meta["draft_materials"].append(group)
+    have = {v.get("file_Path") for v in group["value"]}
+    store_path = project / "draft_virtual_store.json"
+    if store_path.is_file():
+        store = json.loads(store_path.read_text(encoding="utf-8"))
+    else:
+        store = {"draft_materials": [], "draft_virtual_store": [
+            {"type": 0, "value": [{"creation_time": 0, "display_name": "", "filter_type": 0, "id": "",
+                                   "import_time": 0, "import_time_us": 0, "material_color_tag": "",
+                                   "sort_sub_type": 0, "sort_type": 0, "subdraft_filter_type": 0}]},
+            {"type": 1, "value": []}, {"type": 2, "value": []}]}
+    links = next(g for g in store["draft_virtual_store"] if g.get("type") == 1)["value"]
+    added, skipped = [], []
+    now = time.time()
+    for i, f in enumerate(files):
+        f = Path(f).resolve()
+        if not f.is_file():
+            die(f"file not found: {f}")
+        if f.as_posix() in have:
+            skipped.append(f.name)
+            continue
+        info = probe(f)
+        entry_id = str(uuid.uuid4())
+        group["value"].append({
+            "ai_group_type": "", "create_time": int(f.stat().st_mtime), "duration": info["duration_us"],
+            "enter_from": 0, "extra_info": f.name, "file_Path": f.as_posix(), "height": info["height"],
+            "id": entry_id, "import_time": int(now), "import_time_ms": int(now * 1_000_000) + i,
+            "item_source": 1, "material_color_tag": "", "md5": "",
+            "metetype": "video" if info["has_video"] else "music",
+            "roughcut_time_range": {"duration": info["duration_us"], "start": 0},
+            "sub_time_range": {"duration": -1, "start": -1}, "type": 0, "width": info["width"]})
+        links.append({"child_id": entry_id, "parent_id": ""})
+        have.add(f.as_posix())
+        added.append(f.name)
+    meta["tm_draft_modified"] = int(now * 1_000_000)
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    store_path.write_text(json.dumps(store, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return added, skipped

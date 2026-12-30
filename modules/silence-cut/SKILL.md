@@ -61,6 +61,19 @@ Tell the user: overlays baked into the picture (logo, cards, captions) are part 
 cannot be moved separately; and the stems are the pre-master mix, so loudness can differ slightly
 from the delivered file. Keep the spec file: rerun it after a new version to get a fresh project.
 
+### Extra files in the media bin
+
+To give the user raw clips, alternate takes or music to drag in themselves (nothing goes on the timeline):
+
+```bash
+python <this module>/scripts/capcut_project.py --add-to "<project name>" <file> <file> ...
+```
+
+Or list them under `"bin"` in the spec. The project must be closed in CapCut (home screen), because
+an open project is rewritten when CapCut saves; the script refuses if it sees the project is open.
+Everything here runs in the background: never take the screen to build or fill a project. The user
+opens it themselves and says what they see.
+
 ## Rules
 
 - Run it once per recording, then let the user watch. Tune `--margin` / `--threshold` only from
