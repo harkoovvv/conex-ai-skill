@@ -16,6 +16,7 @@ Reason: the project drive is exFAT with 128 KB clusters, so 29,000 small package
 | `remotion-reel` | `SKILL.md` | Talking-head edit |
 | `slideshow` | `SKILL.md` | Slideshow format |
 | `demo-logins` | `SKILL.md` | App test accounts (not video) |
+| `silence-cut` | `SKILL.md` | Silence rough cut to an editable CapCut project. Needs `pip install auto-editor` (not bundled) |
 | `remotion-best-practices` | `SKILL.md` | Official, remotion-dev/skills |
 | `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use` | `SKILL.md` | Official, heygen-com/hyperframes |
 | `remotion-to-hyperframes`, `reverse-any-video`, `style-sampling` | `SKILL.md` | Porting and reference copying |

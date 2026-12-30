@@ -47,3 +47,9 @@ Install them from Figma's official plugin: https://github.com/figma/mcp-server-g
 
 The OpenMontage guides (AGPL-3.0, https://github.com/OpenMontageInc/OpenMontage) are not redistributed here.
 `modules/video-editing-prompts/scripts/get-openmontage.sh` downloads them to the user's own PC.
+
+## Not included: auto-editor
+
+`modules/silence-cut` calls `auto-editor` (WyattBlue/auto-editor, The Unlicense) when it is installed on
+the user's PC (`pip install auto-editor`). It is not bundled. `modules/silence-cut/template/` is a blank
+CapCut project saved by CapCut, scrubbed of device and user details; see its `SOURCE.txt`.

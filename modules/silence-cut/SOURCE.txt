@@ -1,0 +1,22 @@
+silence-cut (ours, added 2026-12-30)
+
+scripts/silence_cut.py   Our code. Calls two installed tools, bundles neither:
+                         - auto-editor (WyattBlue/auto-editor, The Unlicense / public domain), `pip install auto-editor`
+                         - ffprobe (ffmpeg)
+template/                A blank CapCut desktop project (CapCut 10.0.8, Windows) saved by CapCut itself,
+                         plus `_parts.json`: the shape of one track, one clip and its helper records, taken
+                         from a one-clip project. Scrubbed before bundling: device id, MAC address, disk id,
+                         user folder paths, session ids, file names. `__TIMELINE__` and `__ROOT__` are
+                         placeholders the script fills in.
+
+Rebuilding the template after a CapCut update
+  1. In CapCut make a new project and close it without adding anything (the blank).
+  2. Make a second project with one video on the timeline and close it (the one-clip project).
+  3. Copy the blank's JSON files into template/ (skip covers, .bak, .locked and attachment/patch),
+     replace the timeline id with __TIMELINE__ and the projects-folder path with __ROOT__.
+  4. From the one-clip project's draft_content.json copy tracks[0] (without segments), its first
+     segment, materials.videos[0] and the first of speeds, placeholder_infos, canvases,
+     sound_channel_mappings, material_colors, vocal_separations into _parts.json; blank every id,
+     path and name.
+  5. Blank device_id, hard_disk_id, mac_address everywhere and empty key_value.json.
+  6. Run the script on a test clip and open the project in CapCut.
