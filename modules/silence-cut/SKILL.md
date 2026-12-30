@@ -1,6 +1,6 @@
 ---
 name: silence-cut
-description: Rough-cut a long raw recording by removing the silences, and hand it over as a CapCut project the user can keep editing by hand. Use for "cut the silences", "remove dead air from this raw take", "rough cut this", "make it editable in CapCut".
+description: Hand work over as a CapCut project the user keeps editing by hand. Two tools - silence rough cut of a raw recording ("cut the silences", "remove dead air", "rough cut this"), and one of our finished edits laid out shot by shot with its audio stems ("make it editable in CapCut", "give me the CapCut project").
 ---
 
 # silence-cut
@@ -40,6 +40,26 @@ home screen (reopen the home screen, or restart CapCut, if it was already open).
 - Canvas is set to the video's own size (a 1080x1920 recording opens as 1080x1920).
 - CapCut links to the source file where it is. Do not move, rename or delete it afterwards, and
   never point the script at a temp copy.
+
+## Finished edit to CapCut (shot by shot)
+
+For an edit we built in code, when the user wants to retime, swap or trim shots themselves.
+Loudness is the wrong tool there: music runs under everything, and silent action shots would be cut.
+
+```bash
+python <this module>/scripts/capcut_project.py "<spec.json>"
+```
+
+Write the spec next to the edit (format is in the script's header). The usual layout:
+
+- **Main track:** the picture-only render, listed once per shot with `in_f` / `dur_f` taken from the
+  edit's own shot list, so cuts land on the real boundaries and every clip keeps handles.
+- **Audio:** one track each for `vo.wav`, `sfx.wav`, `music.wav` (permanent rule 3 stems), all at 0.
+- `"mute_video": true` so the picture clips are silent and the stems carry the sound.
+
+Tell the user: overlays baked into the picture (logo, cards, captions) are part of the clips and
+cannot be moved separately; and the stems are the pre-master mix, so loudness can differ slightly
+from the delivered file. Keep the spec file: rerun it after a new version to get a fresh project.
 
 ## Rules
 

@@ -97,7 +97,7 @@ with Homebrew: tools, Chrome, the project clone, packages, whisper and its model
 | Faster renders and edits, same quality | `references/speed.md` |
 | Tools, setup, software, list of bundled modules | `references/setup.md` |
 | Editing decisions and AI video prompts: copy a reference edit as a beat sheet, cuts and pacing, hooks, b-roll, safe zones, prompts for Seedance / Veo / Sora / Gemini Omni | `modules/video-editing-prompts/SKILL.md` |
-| Rough cut of a long raw recording: remove the silences and hand it over as a CapCut project the user keeps editing by hand ("cut the silences", "make it editable in CapCut") | `modules/silence-cut/SKILL.md` |
+| Hand work over as an editable CapCut project: silence rough cut of a raw recording ("cut the silences"), or a finished edit laid out shot by shot with vo/sfx/music tracks ("make it editable in CapCut") | `modules/silence-cut/SKILL.md` |
 | After Effects-style template graphics that render themselves (logo reveals, lower thirds, transitions, callouts, stat counters, glitch, end cards, light leaks, particles) | `modules/ae-pack/SKILL.md` (code in project `src/ae-pack/`, preview comp `AeShowcase`) |
 | Premium motion-graphics patterns (16 effects, kinetic type, launch/Apple-style films, animated charts, 3D titles, reference-to-motion prompts) | `modules/motion-graphics-pack/README.md` then `modules/motion-graphics-pack/skills/<name>/SKILL.md` |
 | Animating inside a Figma file (keyframes, easing, text animation, `use_figma` + `export_video`) | `modules/figma-use-motion/SKILL.md` + `modules/figma-use/SKILL.md`; if those folders are missing on this PC, use the same-named skills from Figma's official plugin (`figma-use-motion`, `figma-use`) |

@@ -1,6 +1,6 @@
 silence-cut (ours, added 2026-12-30)
 
-scripts/silence_cut.py   Our code. Calls two installed tools, bundles neither:
+scripts/*.py             Our code (capcut.py writes the project; silence_cut.py and capcut_project.py call it). Calls two installed tools, bundles neither:
                          - auto-editor (WyattBlue/auto-editor, The Unlicense / public domain), `pip install auto-editor`
                          - ffprobe (ffmpeg)
 template/                A blank CapCut desktop project (CapCut 10.0.8, Windows) saved by CapCut itself,
@@ -16,7 +16,9 @@ Rebuilding the template after a CapCut update
      replace the timeline id with __TIMELINE__ and the projects-folder path with __ROOT__.
   4. From the one-clip project's draft_content.json copy tracks[0] (without segments), its first
      segment, materials.videos[0] and the first of speeds, placeholder_infos, canvases,
-     sound_channel_mappings, material_colors, vocal_separations into _parts.json; blank every id,
+     sound_channel_mappings, material_colors, vocal_separations into _parts.json. From a project with
+     one audio file on an audio track copy that track (audio_track), its segment (audio_segment),
+     its materials.audios record (audio) and the first of beats; blank every id,
      path and name.
   5. Blank device_id, hard_disk_id, mac_address everywhere and empty key_value.json.
   6. Run the script on a test clip and open the project in CapCut.
